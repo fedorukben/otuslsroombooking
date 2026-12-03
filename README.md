@@ -114,6 +114,15 @@ Nothing changes until the other admin accepts. They type `ACCEPT SUPER ADMIN` an
 
 ---
 
+## 3D room models
+
+A room can have an interactive 3D model (Rooms tab → Edit → **3D model**). Staff then see **View in 3D** on the room's card and in the room calendar. The 3D library (three.js) only downloads when someone opens a model.
+
+To add a model for another room:
+1. Copy `src/room3d/learningLab.ts` to a new file and change the geometry, labels, views, key and notes.
+2. Register it in `MODELS` in `src/room3d/Room3DViewer.tsx`.
+3. Add its key and label to `ROOM_MODELS` in `shared/room3d.ts` so it appears in the room editor.
+
 ## Local development
 
 ```bash

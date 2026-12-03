@@ -49,6 +49,8 @@ export interface Room {
   /** Overrides merged over team defaults. */
   rules: BookingRules;
   sortOrder: number;
+  /** Key of an attached 3D model (see shared/room3d.ts), or "" for none. */
+  model3d: string;
 }
 
 export interface Closure {

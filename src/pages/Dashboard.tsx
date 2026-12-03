@@ -102,7 +102,13 @@ function Dashboard({ account, teams }: { account: Account; teams: MyTeam[] }) {
     return () => clearInterval(t);
   }, [zone]);
   useEffect(() => {
-    api<{ bookings: MyBooking[] }>("/me/bookings").then((r) => setMine(r.bookings)).catch(() => undefined);
+    api<{ bookings: MyBooking[] }>("/me/bookings")
+      .then((r) => {
+        // One line per series: a weekly booking shows its next date, not every occurrence.
+        const seen = new Set<number>();
+        setMine(r.bookings.filter((b) => (seen.has(b.seriesId) ? false : (seen.add(b.seriesId), true))));
+      })
+      .catch(() => undefined);
   }, []);
 
   const signOut = async () => {

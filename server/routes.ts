@@ -1,6 +1,7 @@
 import { DateTime, IANAZone } from "luxon";
 import type { ManageView, WeeklyHours } from "../shared/types.js";
 import type { ActivityEntry, AdminAccount } from "../shared/types.js";
+import { isRoomModelKey } from "../shared/room3d.js";
 import { adminActor, logActivity, memberActor } from "./activity.js";
 import { type AdminUser, clearCookie, currentAccount, hashPin, requireAccount, requireAdmin, requireSuper, requireTeamAdmin, sessionCookie } from "./auth.js";
 import { cancelSeries, createBooking, editSeries, findFree, preview, previewEdit, seriesBookings, type SeriesRow } from "./bookings.js";
@@ -513,6 +514,7 @@ async function parseRoom(b: any, team: TeamRow) {
     hours: parseHours(b.hours ?? team.default_hours),
     ...o,
     sort_order: int(b.sortOrder ?? 0, "Sort order", { min: -10000, max: 10000 }),
+    model_3d: b.model3d && isRoomModelKey(b.model3d) ? b.model3d : "",
   };
 }
 
@@ -552,6 +554,7 @@ router.patch("/admin/rooms/:id", async ({ req, params, ip }) => {
     requires_approval: "approval",
     allowed_category_ids: "allowed categories",
     sort_order: "order",
+    model_3d: "3D model",
   });
   if (changed.length) {
     await logActivity({ teamId: team.id, action: "room.update", summary: `Changed room ${row!.name}: ${changed.join(", ")}`, actor: adminActor(me, ip) });

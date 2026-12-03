@@ -9,6 +9,7 @@ import { DayGrid } from "./DayGrid";
 import { FreeRoomFinder } from "./FreeRoomFinder";
 import { SubscribeModal } from "./SubscribeModal";
 import { Modal } from "./Modal";
+import { Room3DModal } from "./Room3DModal";
 const RoomCalendar = lazy(() => import("./RoomCalendar").then((m) => ({ default: m.RoomCalendar })));
 
 export type View = "day" | "room" | "find" | "rooms";
@@ -54,6 +55,7 @@ export function Scheduler({
   const [minCap, setMinCap] = useState("");
   const [search, setSearch] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [modelRoom, setModelRoom] = useState<Room | null>(null);
   const [form, setForm] = useState<Partial<FormState> | null>(() => (openNew && rooms[0] ? { roomId: rooms[0].id, date: todayIn(team.timezone) } : null));
   const [created, setCreated] = useState<{ token: string; status: string; count: number } | null>(null);
   const [open, setOpen] = useState<CalendarBooking | null>(null);
@@ -174,6 +176,11 @@ export function Scheduler({
         >
           Print or save as PDF
         </Link>
+        {view === "room" && calRoom?.model3d && (
+          <button className="link-btn" onClick={() => setModelRoom(calRoom)}>
+            View {calRoom.name} in 3D
+          </button>
+        )}
       </div>
 
       {view === "find" && <FreeRoomFinder zone={zone} rooms={rooms} endpoints={endpoints} onBook={(init) => setForm(init)} />}
@@ -224,6 +231,11 @@ export function Scheduler({
                 <button className="btn small" onClick={() => setForm({ roomId: r.id, date: todayIn(zone) })}>
                   Book
                 </button>
+                {r.model3d && (
+                  <button className="btn ghost small" onClick={() => setModelRoom(r)}>
+                    View in 3D
+                  </button>
+                )}
               </div>
             </li>
           ))}
@@ -240,6 +252,8 @@ export function Scheduler({
           <i className="pending-swatch" /> Pending approval
         </span>
       </div>
+
+      {modelRoom && <Room3DModal room={modelRoom} onClose={() => setModelRoom(null)} />}
 
       {form && (
         <Modal title="New booking" onClose={() => setForm(null)} wide>

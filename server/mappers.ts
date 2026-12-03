@@ -59,6 +59,7 @@ export interface RoomRow {
   buffer_minutes: number | null;
   capacity_mode: "warn" | "block" | null;
   sort_order: number;
+  model_3d: string;
 }
 
 export interface BookingRow {
@@ -166,6 +167,7 @@ export function room(r: RoomRow, t: TeamRow): Room {
     overrides: roomOverrides(r),
     rules: effectiveRules(t, r),
     sortOrder: r.sort_order,
+    model3d: r.model_3d ?? "",
   };
 }
 

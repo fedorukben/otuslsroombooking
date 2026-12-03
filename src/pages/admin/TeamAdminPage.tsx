@@ -13,6 +13,8 @@ import { SubscribeModal } from "../../components/SubscribeModal";
 import { useAdmin } from "./AdminShell";
 import { SortableList } from "../../components/SortableList";
 import { RowMenu } from "../../components/RowMenu";
+import { ROOM_MODELS } from "../../../shared/room3d";
+import { Room3DModal } from "../../components/Room3DModal";
 
 export interface Locations {
   campuses: { id: number; name: string; roomCount: number }[];
@@ -195,6 +197,7 @@ function blankRoom(team: AdminTeam): RoomDraft {
     hours: structuredClone(team.defaultHours),
     overrides: { slotMinutes: null, minMinutes: null, maxMinutes: null, maxDaysAhead: null, bufferMinutes: null, capacityMode: null },
     sortOrder: 0,
+    model3d: "",
   };
 }
 
@@ -250,6 +253,7 @@ function RoomsTab({ data, onChange }: { data: Data; onChange: () => void }) {
               <td>
                 {!r.active && <span className="badge">Inactive</span>}
                 {r.requiresApproval && <span className="badge amber">Approval</span>}
+                {r.model3d && <span className="badge">3D</span>}
               </td>
               <td className="right">
                 <button className="btn small" onClick={() => setDraft({ ...r })}>Edit</button>{" "}
@@ -291,6 +295,7 @@ function RoomEditor({
   const [error, setError] = useState("");
   const set = <K extends keyof RoomDraft>(k: K, v: RoomDraft[K]) => setR((p) => ({ ...p, [k]: v }));
   const [adding, setAdding] = useState<"campus" | "building" | null>(null);
+  const [preview3d, setPreview3d] = useState(false);
   const [newName, setNewName] = useState("");
   const campusOf = (bName: string) => {
     const b = locs.buildings.find((x) => x.name.toLowerCase() === bName.toLowerCase());
@@ -416,6 +421,22 @@ function RoomEditor({
             Bookings need admin approval
           </label>
         </div>
+
+        <fieldset>
+          <legend>3D model</legend>
+          <div className="row wrap">
+            <label className="field inline">
+              <span className="sr-only">3D model</span>
+              <select value={r.model3d} onChange={(e) => set("model3d", e.target.value)}>
+                <option value="">No 3D model</option>
+                {ROOM_MODELS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+              </select>
+            </label>
+            {r.model3d && <button type="button" className="btn small ghost" onClick={() => setPreview3d(true)}>Preview</button>}
+          </div>
+          <p className="hint">Staff see a “View in 3D” button for this room.</p>
+          {preview3d && <Room3DModal room={r} onClose={() => setPreview3d(false)} />}
+        </fieldset>
 
         <fieldset>
           <legend>Opening hours</legend>
