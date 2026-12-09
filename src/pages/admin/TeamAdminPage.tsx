@@ -895,7 +895,7 @@ function PeopleTab({ team, onChange }: { team: AdminTeam; onChange: () => void }
       >
         <label className="field"><span>Name</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={120} /></label>
         <label className="field"><span>Email <em className="opt">optional</em></span><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-        <label className="field"><span>Role <em className="opt">optional</em></span><input value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} placeholder="e.g. Peer Educator" maxLength={120} /></label>
+        <label className="field"><span>Job title <em className="opt">optional</em></span><input value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} placeholder="e.g. Peer Educator" maxLength={120} /></label>
         <div className="actions"><button className="btn primary">Add person</button></div>
       </form>
       <div className="row between">
@@ -903,19 +903,19 @@ function PeopleTab({ team, onChange }: { team: AdminTeam; onChange: () => void }
         <button className="btn" onClick={() => setImporting(true)}>Import a list…</button>
       </div>
       <table className="table people-table">
-        <thead><tr><th>Person</th><th>Email</th><th>Sign-in</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th>Person</th><th>Email</th><th>Access</th><th>Sign-in</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {shown.map((p) => (
             <tr key={p.id} className={p.active ? "" : "dim"}>
               <td>
                 <div className="person-name">
                   <strong>{p.name}</strong>
-                  {p.isAdmin && <span className="badge">Admin</span>}
                   {!p.active && <span className="badge">Inactive</span>}
                 </div>
                 {p.role && <div className="person-role">{p.role}</div>}
               </td>
               <td className="email-cell">{p.email ? <span title={p.email}>{p.email}</span> : <span className="muted">No email</span>}</td>
+              <td className="nowrap"><AccessBadge access={p.access} /></td>
               <td className="nowrap">
                 {p.hasLogin ? <span className="badge ok">Can sign in</span> : p.invitePending ? <span className="badge amber">Invite sent</span> : <span className="muted small-text">Not yet</span>}
               </td>
@@ -956,7 +956,7 @@ function PeopleTab({ team, onChange }: { team: AdminTeam; onChange: () => void }
               </td>
             </tr>
           ))}
-          {!shown.length && <tr><td colSpan={4} className="muted">No people yet.</td></tr>}
+          {!shown.length && <tr><td colSpan={5} className="muted">No people yet.</td></tr>}
         </tbody>
       </table>
 
@@ -977,7 +977,7 @@ function PeopleTab({ team, onChange }: { team: AdminTeam; onChange: () => void }
           >
             <label className="field"><span>Name</span><input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required maxLength={120} /></label>
             <label className="field"><span>Email</span><input type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></label>
-            <label className="field"><span>Role</span><input value={editing.role} onChange={(e) => setEditing({ ...editing, role: e.target.value })} maxLength={120} /></label>
+            <label className="field"><span>Job title <em className="opt">just a label; it doesn't change access</em></span><input value={editing.role} onChange={(e) => setEditing({ ...editing, role: e.target.value })} maxLength={120} /></label>
             <label className="check"><input type="checkbox" checked={editing.active} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} /> Active (shown in the dropdown)</label>
             <div className="actions">
               <button type="button" className="btn ghost" onClick={() => setEditing(null)}>Cancel</button>
@@ -1015,7 +1015,7 @@ function PeopleTab({ team, onChange }: { team: AdminTeam; onChange: () => void }
               }
             }}
           >
-            <p>One person per line: <code>Name, email, role</code>. Email and role are optional. You can paste straight from a spreadsheet.</p>
+            <p>One person per line: <code>Name, email, job title</code>. Email and job title are optional. You can paste straight from a spreadsheet.</p>
             <textarea rows={10} value={importText} onChange={(e) => setImportText(e.target.value)} placeholder={"Priya Patel, priya@example.ca, Peer Educator\nSam Lee"} required />
             <div className="actions">
               <button type="button" className="btn ghost" onClick={() => setImporting(false)}>Cancel</button>
@@ -1166,4 +1166,17 @@ function BuildingRow({
       <button className="btn small ghost danger" onClick={onDelete} disabled={b.roomCount > 0} title={b.roomCount ? "Move its rooms first" : undefined}>Remove</button>
     </div>
   );
+}
+
+const ACCESS: Record<Person["access"], { label: string; cls: string; tip: string }> = {
+  super: { label: "Super admin", cls: "access-super", tip: "Manages every team and all admins" },
+  admin: { label: "Team admin", cls: "access-admin", tip: "Manages this team: rooms, people, settings, approvals and all bookings" },
+  staff: { label: "Staff", cls: "access-staff", tip: "Signs in and books rooms for this team" },
+  none: { label: "Name only", cls: "access-none", tip: "On the list for the booking form; can't sign in" },
+};
+
+/** What a person can do in this team (separate from their job title, which is just a label). */
+function AccessBadge({ access }: { access: Person["access"] }) {
+  const a = ACCESS[access];
+  return <span className={`access ${a.cls}`} title={a.tip}>{a.label}</span>;
 }

@@ -1,6 +1,6 @@
 import { DateTime, IANAZone } from "luxon";
 import type { ManageView, WeeklyHours } from "../shared/types.js";
-import type { ActivityEntry, AdminAccount } from "../shared/types.js";
+import type { ActivityEntry, AdminAccount, PersonAccess } from "../shared/types.js";
 import { isRoomModelKey } from "../shared/room3d.js";
 import { adminActor, logActivity, memberActor } from "./activity.js";
 import { type AdminUser, clearCookie, currentAccount, hashPin, requireAccount, requireAdmin, requireSuper, requireTeamAdmin, sessionCookie } from "./auth.js";
@@ -203,14 +203,25 @@ router.get("/admin/admins", async ({ req }) => {
   return json({ admins });
 });
 
-async function setAdminTeams(adminId: number, raw: unknown): Promise<string[]> {
+/**
+ * Sets exactly which teams an admin manages. With `actor`, each team that gains or loses this admin
+ * gets its own activity entry, so team admins can see access changes in their own team's log.
+ */
+async function setAdminTeams(adminId: number, raw: unknown, actor?: Parameters<typeof logActivity>[0]["actor"]): Promise<string[]> {
   const ids = (Array.isArray(raw) ? raw : []).map(Number).filter(Number.isInteger);
   const teams = await q<{ id: number; name: string }>("SELECT id, name FROM teams WHERE id = ANY($1::int[])", [ids]);
+  const before = await q<{ team_id: number }>("SELECT team_id FROM team_admins WHERE admin_id = $1", [adminId]);
   await q("DELETE FROM team_admins WHERE admin_id = $1", [adminId]);
   const a = await one<{ name: string; email: string }>("SELECT name, email FROM admins WHERE id = $1", [adminId]);
   for (const t of teams) {
     await q("INSERT INTO team_admins (admin_id, team_id) VALUES ($1, $2)", [adminId, t.id]);
     if (a) await ensurePerson(t.id, a.name, a.email, adminId);
+  }
+  if (actor && a) {
+    const had = new Set(before.map((r) => r.team_id));
+    const has = new Set(teams.map((t) => t.id));
+    for (const t of teams) if (!had.has(t.id)) await logActivity({ teamId: t.id, action: "people.admin_added", summary: `${a.name} is now a team admin`, actor });
+    for (const id of had) if (!has.has(id)) await logActivity({ teamId: id, action: "people.admin_removed", summary: `${a.name} is no longer a team admin`, actor });
   }
   return teams.map((t) => t.name);
 }
@@ -219,7 +230,7 @@ router.post("/admin/admins", async ({ req, ip }) => {
   const me = await requireSuper(req);
   const b = await body(req);
   const admin = await createAdmin(b);
-  const teamNames = await setAdminTeams(admin.id, b.teamIds);
+  const teamNames = await setAdminTeams(admin.id, b.teamIds, adminActor(me, ip));
   await logActivity({
     teamId: null,
     action: "admin.add",
@@ -235,7 +246,7 @@ router.patch("/admin/admins/:id/teams", async ({ req, params, ip }) => {
   if (!target) throw notFound("Admin not found.");
   if (target.is_super) throw bad("The super admin already manages every team.");
   const b = await body(req);
-  const names = await setAdminTeams(target.id, b.teamIds);
+  const names = await setAdminTeams(target.id, b.teamIds, adminActor(me, ip));
   await logActivity({ teamId: null, action: "admin.teams", summary: `${target.name} now manages: ${names.join(", ") || "no teams"}`, actor: adminActor(me, ip) });
   return json({ ok: true });
 });
@@ -244,8 +255,12 @@ router.delete("/admin/admins/:id", async ({ req, params, ip }) => {
   const me = await requireSuper(req);
   const id = Number(params.id);
   if (id === me.id) throw bad("You can't remove your own account.");
+  const managed = await q<{ team_id: number }>("SELECT team_id FROM team_admins WHERE admin_id = $1", [id]);
   const row = await one<{ name: string; email: string }>("DELETE FROM admins WHERE id = $1 AND is_admin RETURNING name, email", [id]);
-  if (row) await logActivity({ teamId: null, action: "admin.remove", summary: `Removed admin ${row.name} (${row.email})`, actor: adminActor(me, ip) });
+  if (row) {
+    await logActivity({ teamId: null, action: "admin.remove", summary: `Removed admin ${row.name} (${row.email})`, actor: adminActor(me, ip) });
+    for (const m of managed) await logActivity({ teamId: m.team_id, action: "people.admin_removed", summary: `${row.name} is no longer a team admin (account removed)`, actor: adminActor(me, ip) });
+  }
   return json({ ok: true });
 });
 
@@ -408,7 +423,7 @@ const TEAM_LABELS: Record<string, string> = {
 };
 
 router.post("/admin/teams", async ({ req, ip }) => {
-  const me = await requireAdmin(req);
+  const me = await requireSuper(req); // teams are created centrally; admins manage the ones they are given
   const b = await body(req);
   const values = {
     ...(await parseTeam(b)),
@@ -978,7 +993,7 @@ router.post("/admin/invites", async ({ req, ip }) => {
     // They already sign in as staff: make that same account an admin (no new password needed).
     await q("UPDATE admins SET is_admin = TRUE WHERE id = $1", [existing.id]);
     const current = await q<{ team_id: number }>("SELECT team_id FROM team_admins WHERE admin_id = $1", [existing.id]);
-    await setAdminTeams(existing.id, [...current.map((c) => c.team_id), ...teams.map((t) => t.id)]);
+    await setAdminTeams(existing.id, [...current.map((c) => c.team_id), ...teams.map((t) => t.id)], adminActor(me, ip));
     await logActivity({ teamId: null, action: "admin.promote", summary: `Made staff account ${existing.name} (${email}) an admin${teams.length ? ` for ${teams.map((t) => t.name).join(", ")}` : ""}`, actor: adminActor(me, ip) });
     return json({ promoted: true, name: existing.name }, 200);
   }
@@ -1020,6 +1035,7 @@ router.post("/admin/invite/:token", async ({ req, params, ip }) => {
       await ensurePerson(team.id, created.name, created.email, created.id, client);
     }
     await useToken(t.id, client);
+    for (const team of teams) await logActivity({ teamId: team.id, action: "people.admin_added", summary: `${created.name} accepted their admin invite and is now a team admin`, actor: adminActor(created, ip) }, client);
     await logActivity({ teamId: null, action: "admin.invite_accepted", summary: `${created.name} (${created.email}) accepted their invite and set a password`, actor: adminActor(created, ip) }, client);
     return created;
   });
@@ -1203,18 +1219,27 @@ router.post("/admin/super-transfer/accept", async ({ req, ip }) => {
 // People (staff list per team, used for the name dropdown when booking)
 // =====================================================================
 
-const personView = (p: PersonRow & { account_is_admin?: boolean | null; invite_pending?: boolean }) => ({
+type PersonViewRow = PersonRow & { account_is_admin?: boolean | null; invite_pending?: boolean; access?: PersonAccess | null };
+
+const personView = (p: PersonViewRow) => ({
   id: p.id,
   name: p.name,
   email: p.email,
   role: p.role,
   active: p.active,
+  /** What this person can do in THIS team. */
+  access: (p.access ?? (p.admin_id ? "staff" : "none")) as PersonAccess,
+  /** The account is an admin somewhere (only the super admin can reset or remove it). */
   isAdmin: !!p.account_is_admin,
   hasLogin: !!p.admin_id,
   invitePending: !!p.invite_pending,
 });
 
 const PEOPLE_SELECT = `SELECT p.*, a.is_admin AS account_is_admin,
+    CASE WHEN a.id IS NULL THEN 'none'
+         WHEN a.is_super THEN 'super'
+         WHEN EXISTS (SELECT 1 FROM team_admins ta WHERE ta.admin_id = a.id AND ta.team_id = p.team_id) THEN 'admin'
+         ELSE 'staff' END AS access,
     EXISTS (SELECT 1 FROM admin_tokens t WHERE t.kind = 'staff_invite' AND t.person_id = p.id AND t.used_at IS NULL AND t.expires_at > NOW()) AS invite_pending
   FROM people p LEFT JOIN admins a ON a.id = p.admin_id`;
 
@@ -1224,7 +1249,7 @@ function parsePerson(b: any) {
   return {
     name: str(b.name, "Name", { required: true, max: 120 }),
     email,
-    role: str(b.role, "Role", { max: 120 }),
+    role: str(b.role, "Job title", { max: 120 }),
     active: b.active === undefined ? true : bool(b.active),
   };
 }
@@ -1260,10 +1285,11 @@ router.patch("/admin/people/:id", async ({ req, params, ip }) => {
     "UPDATE people SET name = $1, email = $2, role = $3, active = $4 WHERE id = $5 RETURNING *",
     [p.name, p.email, p.role, p.active, person.id],
   );
+  const view = await one<PersonViewRow>(`${PEOPLE_SELECT} WHERE p.id = $1`, [row!.id]);
   const what =
     person.active !== p.active ? (p.active ? "Reactivated" : "Deactivated") : person.name !== p.name ? `Renamed ${person.name} to` : "Updated";
   await logActivity({ teamId: person.team_id, action: "people.update", summary: `${what} ${p.name}`, actor: adminActor(me, ip) });
-  return json({ person: personView(row!) });
+  return json({ person: personView(view ?? row!) });
 });
 
 router.delete("/admin/people/:id", async ({ req, params, ip }) => {

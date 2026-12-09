@@ -814,3 +814,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--future-blue); 
 .r3d-hint { border-radius: 0; }
 .r3d-bar .btn[aria-pressed="true"] { background: var(--future-blue); border-color: var(--future-blue); color: #fff; }
 .r3d-cols h3 { color: var(--heading); }
+
+/* ---------- access levels (People tab) ---------- */
+.access { display: inline-block; font: 700 0.7rem/1 var(--body); letter-spacing: 0.04em; text-transform: uppercase; padding: 0.35rem 0.5rem; white-space: nowrap; }
+.access-super { background: var(--future-blue); color: #fff; }
+.access-admin { background: #fff; color: var(--future-blue); box-shadow: inset 0 0 0 2px var(--future-blue); }
+.access-staff { background: var(--paper); color: var(--ink); }
+.access-none { background: transparent; color: var(--muted); padding-left: 0; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 0.85rem; }

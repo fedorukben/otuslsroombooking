@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import type { AdminTeam } from "../../../shared/types";
 import { api, errorText } from "../../api";
 import { Modal } from "../../components/Modal";
+import { useAdmin } from "./AdminShell";
 import { TimezoneSelect } from "./fields";
 
 export function TeamsPage() {
@@ -12,6 +13,7 @@ export function TeamsPage() {
   const [name, setName] = useState("");
   const [tz, setTz] = useState("America/Toronto");
   const navigate = useNavigate();
+  const { me } = useAdmin();
 
   useEffect(() => {
     api<{ teams: AdminTeam[] }>("/admin/teams")
@@ -25,20 +27,31 @@ export function TeamsPage() {
         <div>
           <p className="eyebrow">Admin</p>
           <h1>Teams</h1>
-          <p className="muted">Each team has its own rooms, categories, rules and booking link. Teams never see each other.</p>
+          <p className="muted">
+            Each team has its own rooms, categories, rules and booking link. Teams never see each other.
+            {!me.isSuper && " These are the teams you manage. To add a team, ask the super admin."}
+          </p>
         </div>
-        <button className="btn primary" onClick={() => setCreating(true)}>
-          + New team
-        </button>
+        {me.isSuper && (
+          <button className="btn primary" onClick={() => setCreating(true)}>
+            + New team
+          </button>
+        )}
       </div>
       {error && <p className="error">{error}</p>}
       {teams && !teams.length && (
         <div className="card empty-state">
           <h2>No teams yet</h2>
-          <p>Create a team, add its rooms, then share the team's booking link with staff.</p>
-          <button className="btn primary" onClick={() => setCreating(true)}>
-            Create your first team
-          </button>
+          {me.isSuper ? (
+            <>
+              <p>Create a team, add its rooms, then share the team's booking link with staff.</p>
+              <button className="btn primary" onClick={() => setCreating(true)}>
+                Create your first team
+              </button>
+            </>
+          ) : (
+            <p>You don't manage any teams yet. The super admin can add you to one under Admin accounts.</p>
+          )}
         </div>
       )}
       <ul className="team-grid">

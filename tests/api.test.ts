@@ -365,25 +365,37 @@ async function main() {
     r = await call("GET", "/admin/activity");
     check("only super admin sees the all-teams log", r.status === 403);
     r = await call("POST", "/admin/teams", { name: "Jerome's team" });
-    check("regular admin can create a team", r.status === 201, r);
-    r = await call("GET", "/admin/teams");
-    check("...and is assigned to it", r.body.teams.length === 1 && r.body.teams[0].name === "Jerome's team", r.body);
-    const jTeam = r.body.teams[0].id;
-    jTeamId = jTeam;
-    r = await call("DELETE", `/admin/teams/${jTeam}`);
-    check("only super admin can delete teams", r.status === 403);
+    check("only the super admin creates teams", r.status === 403, r);
     const jeromeCookie = cookie;
     cookie = superCookie;
+    r = await call("POST", "/admin/teams", { name: "Jerome's team" });
+    check("super admin creates a team", r.status === 201, r);
+    const jTeam = r.body.team.id;
+    jTeamId = jTeam;
     r = await call("PATCH", `/admin/admins/${jeromeId}/teams`, { teamIds: [team.id, jTeam] });
     check("super admin assigns teams", r.status === 200, r);
     r = await call("GET", "/admin/teams");
     check("super admin sees every team", r.body.teams.length === 2, r.body);
+    r = await call("GET", `/admin/activity?teamId=${team.id}&type=people`);
+    check("team log shows the new team admin", r.body.entries.some((e: any) => e.action === "people.admin_added" && e.summary.includes("Jerome")), r.body);
+    r = await call("GET", `/admin/teams/${team.id}/people`);
+    const jPerson = r.body.people.find((p: any) => p.email === "jerome@example.ca");
+    check("People shows Jerome as team admin", jPerson?.access === "admin", r.body.people);
+    check("People shows the super admin", r.body.people.some((p: any) => p.access === "super"), r.body.people);
     cookie = jeromeCookie;
+    r = await call("DELETE", `/admin/teams/${jTeam}`);
+    check("only super admin can delete teams", r.status === 403);
     r = await call("GET", `/admin/teams/${team.id}`);
     check("assigned admin can now open the team", r.status === 200);
     r = await call("GET", `/admin/activity?teamId=${team.id}`);
     check("assigned admin sees that team's log", r.status === 200 && r.body.entries.length > 0);
     cookie = superCookie;
+    r = await call("PATCH", `/admin/admins/${jeromeId}/teams`, { teamIds: [jTeam] });
+    r = await call("GET", `/admin/teams/${team.id}/people`);
+    check("removed admin shows as staff, not team admin", r.body.people.find((p: any) => p.email === "jerome@example.ca")?.access === "staff", r.body.people);
+    r = await call("GET", `/admin/activity?teamId=${team.id}&type=people`);
+    check("team log shows the admin removal", r.body.entries.some((e: any) => e.action === "people.admin_removed"), r.body);
+    await call("PATCH", `/admin/admins/${jeromeId}/teams`, { teamIds: [team.id, jTeam] });
 
 
 

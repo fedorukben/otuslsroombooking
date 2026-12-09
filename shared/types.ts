@@ -239,12 +239,19 @@ export interface AdminAccount {
   lastLoginAt: string | null;
 }
 
+/** What a person on a team's list can do in that team. */
+export type PersonAccess = "none" | "staff" | "admin" | "super";
+
 export interface Person {
   id: number;
   name: string;
   email: string;
+  /** Job title, e.g. "Peer Educator". A label only: it grants no access. */
   role: string;
   active: boolean;
+  /** Access in this team: none (name only), staff, team admin, or the super admin. */
+  access: PersonAccess;
+  /** The account is an admin (of any team); only the super admin can reset or remove it. */
   isAdmin: boolean;
   /** Can sign in (linked to an account). */
   hasLogin: boolean;
