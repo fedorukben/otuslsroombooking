@@ -190,7 +190,7 @@ function blankRoom(team: AdminTeam): RoomDraft {
     floor: "",
     capacity: null,
     description: "",
-    color: "#0b5cad",
+    color: "#0077CA",
     requiresApproval: false,
     active: true,
     allowedCategoryIds: [],
@@ -410,7 +410,7 @@ function RoomEditor({
         <div className="row wrap">
           <label className="field inline">
             <span>Calendar colour</span>
-            <input type="color" value={r.color} onChange={(e) => set("color", e.target.value)} />
+            <input type="color" list="ot-colours" value={r.color} onChange={(e) => set("color", e.target.value)} />
           </label>
           <label className="check">
             <input type="checkbox" checked={r.active} onChange={(e) => set("active", e.target.checked)} />
@@ -483,7 +483,7 @@ function RoomEditor({
 function CategoriesTab({ team, categories, onChange }: { team: AdminTeam; categories: Category[]; onChange: () => void }) {
   const [error, setError] = useState("");
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#0b5cad");
+  const [color, setColor] = useState("#0077CA");
 
   const save = async (c: Category) => {
     try {
@@ -536,7 +536,7 @@ function CategoriesTab({ team, categories, onChange }: { team: AdminTeam; catego
           }
         }}
       >
-        <input type="color" aria-label="New category colour" value={color} onChange={(e) => setColor(e.target.value)} />
+        <input type="color" list="ot-colours" aria-label="New category colour" value={color} onChange={(e) => setColor(e.target.value)} />
         <input placeholder="New category name" aria-label="New category name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
         <button className="btn">Add category</button>
       </form>
@@ -549,7 +549,7 @@ function CategoryRow({ c, onSave, onDelete }: { c: Category; onSave: (c: Categor
   const dirty = d.name !== c.name || d.color !== c.color || d.active !== c.active;
   return (
     <div className={`cat-row ${d.active ? "" : "dim"}`}>
-      <input type="color" aria-label={`${c.name} colour`} value={d.color} onChange={(e) => setD({ ...d, color: e.target.value })} />
+      <input type="color" list="ot-colours" aria-label={`${c.name} colour`} value={d.color} onChange={(e) => setD({ ...d, color: e.target.value })} />
       <input aria-label="Category name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} maxLength={60} />
       <label className="check">
         <input type="checkbox" checked={d.active} onChange={(e) => setD({ ...d, active: e.target.checked })} /> Active
@@ -693,7 +693,7 @@ function SettingsTab({
         <div className="row wrap">
           <label className="field inline">
             <span>Accent colour</span>
-            <input type="color" value={s.accentColor} onChange={(e) => setS({ ...s, accentColor: e.target.value })} />
+            <input type="color" list="ot-colours" value={s.accentColor} onChange={(e) => setS({ ...s, accentColor: e.target.value })} />
           </label>
           <label className="field inline">
             <span>Logo</span>

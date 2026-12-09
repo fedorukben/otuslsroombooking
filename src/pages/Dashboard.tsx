@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { CalendarBooking, MyBooking, MyTeam } from "../../shared/types";
 import { adminEndpoints, api, ApiError, errorText, staffEndpoints } from "../api";
 import { Modal } from "../components/Modal";
-import { LogoMark } from "../components/AppLogo";
+import { CornerArrow, OntarioTechLogo } from "../components/AppLogo";
 import { fmtTime, onColor } from "../lib/time";
 
 export const CAMPUS_MAP_URL = "https://ontariotechu.ca/map/";
@@ -51,8 +51,9 @@ function SignIn({ onDone }: { onDone: () => void }) {
   }
   return (
     <main className="signin-page">
+      <CornerArrow size={56} />
       <section className="signin-hero">
-        <div className="hero-brand"><LogoMark size={64} /><p className="eyebrow">Room Scheduler</p></div>
+        <div className="hero-brand"><OntarioTechLogo width={220} /><p className="eyebrow">Room Scheduler</p></div>
         <h1>
           Book the room.
           <br />
@@ -120,13 +121,14 @@ function Dashboard({ account, teams }: { account: Account; teams: MyTeam[] }) {
 
   return (
     <div className="dash-shell" style={style}>
+      <CornerArrow size={48} />
       <header className="dash-top">
         <Link to={team ? `/?team=${team.id}` : "/"} className="dash-brand" aria-label={team ? `${team.name} — dashboard` : "Dashboard"}>
           {team?.logoDataUrl ? (
             <img src={team.logoDataUrl} alt={team.name} className="dash-logo" />
           ) : (
             <>
-              <LogoMark size={40} />
+              <OntarioTechLogo width={170} />
               <span className="dash-brand-name">{team?.name ?? "Room Scheduler"}</span>
             </>
           )}

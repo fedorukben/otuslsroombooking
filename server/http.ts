@@ -137,9 +137,9 @@ export function bool(v: unknown): boolean {
   return v === true || v === "true";
 }
 
-export function color(v: unknown, field: string, fallback = "#0b5cad"): string {
+export function color(v: unknown, field: string, fallback = "#003C71"): string {
   if (v === undefined || v === null || v === "") return fallback;
-  if (typeof v !== "string" || !/^#[0-9a-fA-F]{6}$/.test(v)) throw bad(`${field} must be a colour like #0b5cad.`);
+  if (typeof v !== "string" || !/^#[0-9a-fA-F]{6}$/.test(v)) throw bad(`${field} must be a colour like #003C71.`);
   return v.toLowerCase();
 }
 

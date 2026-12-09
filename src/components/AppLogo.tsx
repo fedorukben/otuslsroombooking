@@ -1,36 +1,49 @@
 /**
- * Room Scheduler mark: a calendar page with a door cut into it (room + schedule).
- * `bare` drops the dark tile, for use on dark backgrounds like the admin bar.
+ * Ontario Tech branding. Logo artwork is the university's own (public/brand), taken from the
+ * April 2026 brand guidelines. Never recolour, stretch or rearrange it; keep clear space around it.
  */
-export function LogoMark({ size = 32, bare = false, title }: { size?: number; bare?: boolean; title?: string }) {
+
+/** Ontario Tech primary logo. `reverse` is the version for Future Blue backgrounds. Minimum width 150px. */
+export function OntarioTechLogo({ width = 170, reverse = false }: { width?: number; reverse?: boolean }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={bare ? "8 6 48 50" : "0 0 64 64"}
-      role={title ? "img" : undefined}
-      aria-hidden={title ? undefined : true}
-      aria-label={title}
-      className="logo-mark"
-    >
-      {!bare && <rect width="64" height="64" rx="15" fill="#16130f" />}
-      <rect x="12" y="15" width="40" height="38" rx="6" fill="#f5f2ea" />
-      <path d="M18 15h28a6 6 0 0 1 6 6v5H12v-5a6 6 0 0 1 6-6z" fill="#e8c547" />
-      <rect x="20" y="9" width="5" height="11" rx="2.5" fill="#f5f2ea" stroke="#16130f" strokeWidth="2" />
-      <rect x="39" y="9" width="5" height="11" rx="2.5" fill="#f5f2ea" stroke="#16130f" strokeWidth="2" />
-      <path d="M25 53V35.5a3.5 3.5 0 0 1 3.5-3.5h7a3.5 3.5 0 0 1 3.5 3.5V53z" fill="#16130f" />
-      <circle cx="35" cy="43.5" r="1.6" fill="#e8c547" />
-    </svg>
+    <img
+      src={reverse ? "/brand/ontariotech-primary-reverse-on-future-blue.svg" : "/brand/ontariotech-primary-full-colour.svg"}
+      width={Math.max(150, width)}
+      height={Math.round((Math.max(150, width) * 32.813) / 151.693)}
+      alt="Ontario Tech University"
+      className="ot-logo"
+    />
   );
 }
 
-/** Mark + name, for headers. */
-export function Wordmark({ size = 30, bare = false, sub }: { size?: number; bare?: boolean; sub?: string }) {
+/** The shield symbol on its own, for tiny spaces only (the guide allows it where the full logo can't fit). */
+export function LogoMark({ size = 32, title }: { size?: number; title?: string }) {
+  return (
+    <img
+      src="/brand/ontariotech-symbol-full-colour.svg"
+      width={Math.round((size * 40.72) / 51.198)}
+      height={size}
+      alt={title ?? ""}
+      aria-hidden={title ? undefined : true}
+      className="logo-mark"
+    />
+  );
+}
+
+/** Logo, then the app's name set apart from it (outside the logo's clear space) — not a lockup. */
+export function Wordmark({ reverse = false, sub }: { reverse?: boolean; sub?: string }) {
   return (
     <span className="wordmark-inner">
-      <LogoMark size={size} bare={bare} />
-      <span className="wordmark-text">Room Scheduler</span>
-      {sub && <em>{sub}</em>}
+      <OntarioTechLogo width={150} reverse={reverse} />
+      <span className="wordmark-text">
+        Room Scheduler
+        {sub && <em>{sub}</em>}
+      </span>
     </span>
   );
+}
+
+/** The Ontario Tech Arrow, sitting flush in the top-right corner as a tab. */
+export function CornerArrow({ size = 40 }: { size?: number }) {
+  return <img src="/brand/corner-arrow.svg" width={size} height={size} alt="" aria-hidden className="corner-arrow" />;
 }

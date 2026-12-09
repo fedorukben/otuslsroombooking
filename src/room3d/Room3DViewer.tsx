@@ -35,7 +35,7 @@ export function Room3DViewer({ modelKey }: { modelKey: string }) {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xeef1f3);
+    scene.background = new THREE.Color(0xf3f1f0);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;

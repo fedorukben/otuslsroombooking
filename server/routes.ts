@@ -423,7 +423,7 @@ router.post("/admin/teams", async ({ req, ip }) => {
     params,
   );
   // Starter categories so the team is usable straight away.
-  const starters: [string, string][] = [["Meeting", "#0b5cad"], ["Workshop", "#1a7f37"], ["Event", "#8250df"], ["Other", "#6e7781"]];
+  const starters: [string, string][] = [["Meeting", "#003C71"], ["Workshop", "#0077CA"], ["Event", "#E75D2A"], ["Other", "#5B6770"]];
   for (const [i, [n, c]] of starters.entries()) {
     await q("INSERT INTO categories (team_id, name, color, sort_order) VALUES ($1, $2, $3, $4)", [row!.id, n, c, i]);
   }
